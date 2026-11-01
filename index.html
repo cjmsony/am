@@ -72,23 +72,42 @@
     </div>
 
 <script>
-// 在这里统一配置群：群号 + qm一键加群链接，只改这里，页面显示和跳转自动同步
-const groupList = [
-    { num: "1126639108", url: "https://qm.qq.com/q/rHegPoS15m" },
-    { num: "892351936", url: "https://qm.qq.com/q/yf94B4pgCQ" },
+// ===== 方式B：后台即时开关 =====
+// 部署 Worker 后，把下面 API_BASE 改成你的真实地址，例如 "https://qq-config-switch.abc.workers.dev"（不带末尾斜杠）
+const API_BASE = "https://qq.cjmsony.vip"; // 自定义域名（Cloudflare Worker）
+
+// 本地兜底：后台拉取失败/离线时使用（行为与原来一致）
+// 注意：兜底列表是静态快照，请与后台当前群保持一致；增删群后建议同步此处
+const FALLBACK_LIST = [
     { num: "1126639108", url: "https://qm.qq.com/q/rHegPoS15m" },
 ];
 
-// 页面加载随机选取一个群
-const randomItem = groupList[Math.floor(Math.random() * groupList.length)];
+function applyConfig(config) {
+    var btn = document.getElementById('joinBtn');
+    var groupText = document.getElementById('groupText');
 
-// 将群号渲染到页面文案
-document.getElementById('groupText').innerText = randomItem.num;
+    // 后台开关关闭：隐藏按钮，显示提示
+    if (config && config.qqEnabled === false) {
+        btn.style.display = 'none';
+        groupText.innerText = '（群暂停加群，敬请期待）';
+        return;
+    }
+    var list = (config && Array.isArray(config.groupList) && config.groupList.length) ? config.groupList : FALLBACK_LIST;
+    var item = list[Math.floor(Math.random() * list.length)];
+    groupText.innerText = item.num;
+    btn.onclick = function () { window.open(item.url, "_blank"); };
+}
 
-// 按钮点击打开对应群链接
-document.getElementById('joinBtn').onclick = function () {
-    window.open(randomItem.url, "_blank");
-};
+// 先按本地兜底渲染，避免白屏
+applyConfig({ qqEnabled: true, groupList: FALLBACK_LIST });
+
+// 再从后台拉取最新配置并覆盖
+fetch(API_BASE + "/api/config")
+    .then(function (res) { return res.json(); })
+    .then(applyConfig)
+    .catch(function () {
+        console.warn("后台配置拉取失败，已使用本地兜底配置");
+    });
 </script>
 
 </body>
