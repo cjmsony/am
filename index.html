@@ -79,7 +79,7 @@ const API_BASE = "https://am.cjmsony.vip"; // 自定义域名（Cloudflare Worke
 // 本地兜底：后台拉取失败/离线时使用（行为与原来一致）
 // 注意：兜底列表是静态快照，请与后台当前群保持一致；增删群后建议同步此处
 const FALLBACK_LIST = [
-    { num: "1126639108", url: "https://qm.qq.com/q/rHegPoS15m" },
+    { num: "436819330", url: "https://am.cjmsony.vip/go" },
 ];
 
 function applyConfig(config) {
@@ -93,13 +93,13 @@ function applyConfig(config) {
         return;
     }
     var list = (config && Array.isArray(config.groupList) && config.groupList.length) ? config.groupList : FALLBACK_LIST;
-    var item = list[Math.floor(Math.random() * list.length)];
+    var item = list[0];
     groupText.innerText = item.num;
     btn.onclick = function () { window.open(item.url, "_blank"); };
 }
 
 // 先按本地兜底渲染，避免白屏
-applyConfig({ qqEnabled: true, groupList: FALLBACK_LIST });
+applyConfig({ qqEnabled: true, groupList: [{ num: "...", url: API_BASE + "/go" }] });
 
 // 再从后台拉取最新配置并覆盖
 fetch(API_BASE + "/api/config")
